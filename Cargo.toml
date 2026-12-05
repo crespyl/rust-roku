@@ -1,21 +1,24 @@
 [package]
 name = "rust-roku"
-version = "0.1.0"
+version = "0.2.0"
 authors = ["Peter Jacobs <peter@crespyl.net>"]
-edition = "2018"
-
-[dependencies]
-url = "2.1"
-reqwest = "0.9"
-roxmltree = "0.7"
-ssdp = "0.7"
-qmetaobject = "0.1"
-rand = "0.7"
+edition = "2021"
+description = "A simple Roku remote client with SSDP discovery"
 
 [lib]
-crate-type = ["dylib"]
-path = "src/main.rs"
+name = "rust_roku"
+path = "src/lib.rs"
+# cdylib: shared object loadable for Qt Designer QML-preview workflows
+# rlib: lets the bin and tests link directly without dlopen
+crate-type = ["cdylib", "rlib"]
 
 [[bin]]
 name = "rust-roku"
 path = "src/main.rs"
+
+[dependencies]
+url = "2.5"
+reqwest = { version = "0.12", default-features = false, features = ["blocking"] } # replaced with async 0.12 in Phase 1
+roxmltree = "0.20"
+qmetaobject = "0.2"
+rand = "0.9"

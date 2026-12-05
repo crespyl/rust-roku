@@ -2,7 +2,7 @@ use qmetaobject::*;
 use std::thread;
 
 use crate::discovery;
-use crate::roku::{Roku, RokuKey, RokuApp};
+use crate::roku::{Roku, RokuApp, RokuKey};
 
 /// This struct is our interface with the Qt/QML environment; we use the
 /// qmetaobject macros to connect all the relevant pieces together.
@@ -22,25 +22,25 @@ pub struct RokuRemote {
     count: qt_property!(usize; NOTIFY count_changed),
     count_changed: qt_signal!(),
 
-    find_roku: qt_method!(fn (&mut self)),
+    find_roku: qt_method!(fn(&mut self)),
 
-    launch_app: qt_method!(fn (&mut self, app_id: usize)),
-    launch_netflix: qt_method!(fn (&mut self)),
-    launch_youtube: qt_method!(fn (&mut self)),
-    launch_twitch: qt_method!(fn (&mut self)),
+    launch_app: qt_method!(fn(&mut self, app_id: usize)),
+    launch_netflix: qt_method!(fn(&mut self)),
+    launch_youtube: qt_method!(fn(&mut self)),
+    launch_twitch: qt_method!(fn(&mut self)),
 
-    home: qt_method!(fn (&mut self)),
-    back: qt_method!(fn (&mut self)),
-    select: qt_method!(fn (&mut self)),
-    up: qt_method!(fn (&mut self)),
-    down: qt_method!(fn (&mut self)),
-    left: qt_method!(fn (&mut self)),
-    right: qt_method!(fn (&mut self)),
-    play: qt_method!(fn (&mut self)),
-    rev: qt_method!(fn (&mut self)),
-    fwd: qt_method!(fn (&mut self)),
-    instant_replay: qt_method!(fn (&mut self)),
-    info: qt_method!(fn (&mut self)),
+    home: qt_method!(fn(&mut self)),
+    back: qt_method!(fn(&mut self)),
+    select: qt_method!(fn(&mut self)),
+    up: qt_method!(fn(&mut self)),
+    down: qt_method!(fn(&mut self)),
+    left: qt_method!(fn(&mut self)),
+    right: qt_method!(fn(&mut self)),
+    play: qt_method!(fn(&mut self)),
+    rev: qt_method!(fn(&mut self)),
+    fwd: qt_method!(fn(&mut self)),
+    instant_replay: qt_method!(fn(&mut self)),
+    info: qt_method!(fn(&mut self)),
 }
 
 impl RokuRemote {
@@ -83,11 +83,13 @@ impl RokuRemote {
         // thread, ensuring that we can still access self and the relevant
         // signals and setters
         let search_done = queued_callback(move |roku: Option<Roku>| {
-            qptr.as_pinned().map(|self_| {
+            if let Some(self_) = qptr.as_pinned() {
                 if let Some(roku) = roku {
-                    println!("Connected to {}: {}",
-                             roku.get_device_info("model-name"),
-                             roku.get_friendly_name());
+                    println!(
+                        "Connected to {}: {}",
+                        roku.get_device_info("model-name"),
+                        roku.get_friendly_name()
+                    );
 
                     self_.borrow_mut().set_name(roku.get_friendly_name());
                     self_.borrow_mut().set_apps(&roku.app_list);
@@ -101,7 +103,7 @@ impl RokuRemote {
                 }
 
                 self_.borrow_mut().set_status("Idle");
-            });
+            }
         });
 
         thread::spawn(move || {
@@ -119,12 +121,8 @@ impl RokuRemote {
     }
 
     fn launch_app(&mut self, app_id: usize) {
-        if self.roku.is_some() {
-            self.roku
-                .as_mut()
-                .unwrap()
-                .launch_app(app_id)
-                .expect("err launching app")
+        if let Some(roku) = self.roku.as_mut() {
+            roku.launch_app(app_id).expect("err launching app")
         }
     }
 
@@ -141,122 +139,76 @@ impl RokuRemote {
     }
 
     fn home(&mut self) {
-        if self.roku.is_some() {
-            self.roku
-                .as_mut()
-                .unwrap()
-                .keypress(RokuKey::Home)
-                .expect("err sending keypress");
+        if let Some(roku) = self.roku.as_mut() {
+            roku.keypress(RokuKey::Home).expect("err sending keypress");
         }
     }
 
     fn back(&mut self) {
-        if self.roku.is_some() {
-            self.roku
-                .as_mut()
-                .unwrap()
-                .keypress(RokuKey::Back)
-                .expect("err sending keypress");
+        if let Some(roku) = self.roku.as_mut() {
+            roku.keypress(RokuKey::Back).expect("err sending keypress");
         }
     }
 
     fn select(&mut self) {
-        if self.roku.is_some() {
-            self.roku
-                .as_mut()
-                .unwrap()
-                .keypress(RokuKey::Select)
+        if let Some(roku) = self.roku.as_mut() {
+            roku.keypress(RokuKey::Select)
                 .expect("err sending keypress");
         }
     }
 
     fn up(&mut self) {
-        if self.roku.is_some() {
-            self.roku
-                .as_mut()
-                .unwrap()
-                .keypress(RokuKey::Up)
-                .expect("err sending keypress");
+        if let Some(roku) = self.roku.as_mut() {
+            roku.keypress(RokuKey::Up).expect("err sending keypress");
         }
     }
 
     fn down(&mut self) {
-        if self.roku.is_some() {
-            self.roku
-                .as_mut()
-                .unwrap()
-                .keypress(RokuKey::Down)
-                .expect("err sending keypress");
+        if let Some(roku) = self.roku.as_mut() {
+            roku.keypress(RokuKey::Down).expect("err sending keypress");
         }
     }
 
     fn left(&mut self) {
-        if self.roku.is_some() {
-            self.roku
-                .as_mut()
-                .unwrap()
-                .keypress(RokuKey::Left)
-                .expect("err sending keypress");
+        if let Some(roku) = self.roku.as_mut() {
+            roku.keypress(RokuKey::Left).expect("err sending keypress");
         }
     }
 
     fn right(&mut self) {
-        if self.roku.is_some() {
-            self.roku
-                .as_mut()
-                .unwrap()
-                .keypress(RokuKey::Right)
-                .expect("err sending keypress");
+        if let Some(roku) = self.roku.as_mut() {
+            roku.keypress(RokuKey::Right).expect("err sending keypress");
         }
     }
 
     fn play(&mut self) {
-        if self.roku.is_some() {
-            self.roku
-                .as_mut()
-                .unwrap()
-                .keypress(RokuKey::Play)
-                .expect("err sending keypress");
+        if let Some(roku) = self.roku.as_mut() {
+            roku.keypress(RokuKey::Play).expect("err sending keypress");
         }
     }
 
     fn rev(&mut self) {
-        if self.roku.is_some() {
-            self.roku
-                .as_mut()
-                .unwrap()
-                .keypress(RokuKey::Rev)
-                .expect("err sending keypress");
+        if let Some(roku) = self.roku.as_mut() {
+            roku.keypress(RokuKey::Rev).expect("err sending keypress");
         }
     }
 
     fn fwd(&mut self) {
-        if self.roku.is_some() {
-            self.roku
-                .as_mut()
-                .unwrap()
-                .keypress(RokuKey::Fwd)
-                .expect("err sending keypress");
+        if let Some(roku) = self.roku.as_mut() {
+            roku.keypress(RokuKey::Fwd).expect("err sending keypress");
         }
     }
 
     fn instant_replay(&mut self) {
-        if self.roku.is_some() {
-            self.roku
-                .as_mut()
-                .unwrap()
-                .keypress(RokuKey::InstantReplay)
+        if let Some(roku) = self.roku.as_mut() {
+            roku.keypress(RokuKey::InstantReplay)
                 .expect("err sending keypress");
         }
     }
 
     fn info(&mut self) {
-        if self.roku.is_some() {
-            self.roku
-                .as_mut()
-                .unwrap()
-                .keypress(RokuKey::Info)
-                .expect("err sending keypress");
+        if let Some(roku) = self.roku.as_mut() {
+            roku.keypress(RokuKey::Info).expect("err sending keypress");
         }
     }
 }
@@ -273,18 +225,23 @@ impl QAbstractListModel for RokuRemote {
     fn data(&self, index: QModelIndex, role: i32) -> QVariant {
         let idx = index.row() as usize;
         if idx < self.apps.len() {
-            if role == USER_ROLE { // name
+            if role == USER_ROLE {
+                // name
                 QString::from(self.apps[idx].name.clone()).into()
-            } else if role == USER_ROLE + 1 { // appId
+            } else if role == USER_ROLE + 1 {
+                // appId
                 ((self.apps[idx].id) as i32).into()
-            } else if role == USER_ROLE + 2 { // colorCode
+            } else if role == USER_ROLE + 2 {
+                // colorCode
                 use rand::prelude::*;
 
                 // TODO use actual channel icons
-                let (r,g,b): (u8,u8,u8) = (rand::thread_rng().gen_range(0,255),
-                                           rand::thread_rng().gen_range(0,255),
-                                           rand::thread_rng().gen_range(0,255));
-                let s = format!("#{:02x}{:02x}{:02x}",r,g,b);
+                let (r, g, b): (u8, u8, u8) = (
+                    rand::rng().random_range(0..255),
+                    rand::rng().random_range(0..255),
+                    rand::rng().random_range(0..255),
+                );
+                let s = format!("#{:02x}{:02x}{:02x}", r, g, b);
                 QString::from(s).into()
             } else {
                 QVariant::default()
@@ -297,8 +254,8 @@ impl QAbstractListModel for RokuRemote {
     fn role_names(&self) -> std::collections::HashMap<i32, QByteArray> {
         let mut map = std::collections::HashMap::new();
         map.insert(USER_ROLE, "name".into());
-        map.insert(USER_ROLE+1, "appId".into());
-        map.insert(USER_ROLE+2, "colorCode".into());
+        map.insert(USER_ROLE + 1, "appId".into());
+        map.insert(USER_ROLE + 2, "colorCode".into());
         map
     }
 }

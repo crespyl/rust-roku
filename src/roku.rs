@@ -1,14 +1,15 @@
-use std::thread;
 use std::collections::HashMap;
+use std::thread;
 use url::Host;
 
-#[derive(Debug)]
+#[derive(Debug, Default)]
 #[allow(dead_code)]
 pub enum RokuKey {
     Home,
     Rev,
     Fwd,
     Play,
+    #[default]
     Select,
     Left,
     Right,
@@ -44,12 +45,6 @@ impl RokuKey {
     }
 }
 
-impl Default for RokuKey {
-    fn default() -> Self {
-        RokuKey::Select
-    }
-}
-
 #[derive(Clone, Debug, Default)]
 pub struct RokuApp {
     pub id: usize,
@@ -58,7 +53,7 @@ pub struct RokuApp {
 
 #[derive(Debug)]
 pub struct Roku {
-    http: reqwest::Client,
+    http: reqwest::blocking::Client,
     pub host: Host,
     pub app_list: Vec<RokuApp>,
     pub device_info: HashMap<String, String>,
@@ -70,7 +65,7 @@ impl Roku {
     pub fn new(host: Host) -> Roku {
         let mut r = Roku {
             host,
-            http: reqwest::Client::new(),
+            http: reqwest::blocking::Client::new(),
             app_list: vec![],
             device_info: HashMap::new(),
         };
@@ -89,10 +84,10 @@ impl Roku {
     }
 
     /// Send a keypress event
-    pub fn keypress(&mut self, key: RokuKey) -> Result<(), Box<reqwest::Error>>{
+    pub fn keypress(&mut self, key: RokuKey) -> Result<(), Box<reqwest::Error>> {
         let url = format!("http://{}:8060/keypress/{}", self.host, key.to_str());
         thread::spawn(move || {
-            reqwest::Client::new().post(&url.clone()).send();
+            let _ = reqwest::blocking::Client::new().post(&url.clone()).send();
         });
         Ok(())
     }
@@ -101,7 +96,7 @@ impl Roku {
     pub fn launch_app(&self, app_id: usize) -> Result<(), Box<reqwest::Error>> {
         let url = format!("http://{}:8060/launch/{}", self.host, app_id);
         thread::spawn(move || {
-            reqwest::Client::new().post(&url.clone()).send();
+            let _ = reqwest::blocking::Client::new().post(&url.clone()).send();
         });
         Ok(())
     }
@@ -111,14 +106,17 @@ impl Roku {
         if self.device_info.contains_key(key) {
             self.device_info.get(key).unwrap()
         } else {
-            &""
+            ""
         }
     }
 
     /// Query device info
     fn fetch_app_list(&mut self) -> Result<(), Box<reqwest::Error>> {
         let url = format!("http://{}:8060/query/apps", self.host);
-        let body = self.http.get(&url).send()?
+        let body = self
+            .http
+            .get(&url)
+            .send()?
             .text()
             .expect("could not get device info response");
 
@@ -128,8 +126,11 @@ impl Roku {
 
     /// Query device info
     fn fetch_device_info(&mut self) -> Result<(), Box<reqwest::Error>> {
-        let url = format!("http://{}:8060/query/device-info", self.host);       
-        let body = self.http.get(&url).send()?
+        let url = format!("http://{}:8060/query/device-info", self.host);
+        let body = self
+            .http
+            .get(&url)
+            .send()?
             .text()
             .expect("could not get device info response");
 
@@ -144,9 +145,9 @@ fn parse_app_list(xml: &str) -> Vec<RokuApp> {
     let mut list = vec![];
 
     for node in root.children() {
-        if node.is_element() &&
-            node.tag_name().name() == "app" &&
-            node.attribute("type") == Some("appl")
+        if node.is_element()
+            && node.tag_name().name() == "app"
+            && node.attribute("type") == Some("appl")
         {
             list.push(RokuApp {
                 id: node.attribute("id").expect("bad app id!").parse().unwrap(),
@@ -165,8 +166,10 @@ fn parse_device_info(xml: &str) -> HashMap<String, String> {
 
     for node in root.children() {
         if node.is_element() {
-            map.insert(node.tag_name().name().into(),
-                       node.text().unwrap_or("").into());
+            map.insert(
+                node.tag_name().name().into(),
+                node.text().unwrap_or("").into(),
+            );
         }
     }
 

@@ -2,9 +2,7 @@ import QtQuick 2.12
 import QtQuick.Controls 2.12
 import QtQuick.Layouts 1.12
 
-import QtGraphicalEffects 1.12
-
-import RokuRemote 0.1
+import RokuRemote 0.2
 
 ApplicationWindow {
     flags: Qt.WA_TranslucentBackground | Qt.TransparentMode
@@ -60,7 +58,6 @@ ApplicationWindow {
                 }
 
                 Text {
-                    color: 'white'
                     horizontalAlignment: Text.AlignHCenter
                     text: remote.status === "Idle" ? remote.name : qsTr("Searching...")
                 }
