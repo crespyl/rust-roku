@@ -2,7 +2,7 @@
 //!
 //! Sends an `M-SEARCH` multicast datagram for `roku:ecp` devices and
 //! collects the `LOCATION` headers of all responders until a timeout.
- 
+
 use std::net::UdpSocket;
 use std::time::Duration;
 

@@ -1,5 +1,7 @@
 use qmetaobject::*;
+use std::sync::Arc;
 use std::thread;
+use tokio::runtime::Runtime;
 
 use crate::discovery;
 use crate::roku::{Roku, RokuApp, RokuKey};
@@ -10,7 +12,13 @@ use crate::roku::{Roku, RokuApp, RokuKey};
 pub struct RokuRemote {
     base: qt_base_class!(trait QAbstractListModel),
 
-    roku: Option<Roku>,
+    /// Shared async client; cheap to clone (`reqwest::Client` is an Arc).
+    roku: Option<Arc<Roku>>,
+
+    /// tokio runtime backing all Roku commands. Created with the first
+    /// successful connection in [`find_roku`](Self::find_roku); Phase 3
+    /// replaces this worker-thread bridge with an app-wide runtime.
+    rt: Option<Runtime>,
 
     name: qt_property!(QString; NOTIFY name_changed WRITE set_name),
     name_changed: qt_signal!(),
@@ -82,47 +90,85 @@ impl RokuRemote {
         // from our background thread and will still execute in the main Qt
         // thread, ensuring that we can still access self and the relevant
         // signals and setters
-        let search_done = queued_callback(move |roku: Option<Roku>| {
-            if let Some(self_) = qptr.as_pinned() {
-                if let Some(roku) = roku {
-                    println!(
-                        "Connected to {}: {}",
-                        roku.get_device_info("model-name"),
-                        roku.get_friendly_name()
-                    );
+        // qmetaobject 0.2's queued_callback takes a single-argument
+        // closure, so the two results ride in together as a tuple.
+        let search_done =
+            queued_callback(move |(roku, rt): (Option<Arc<Roku>>, Option<Runtime>)| {
+                if let Some(self_) = qptr.as_pinned() {
+                    match roku {
+                        Some(roku) => {
+                            let info = roku.device_info();
+                            println!("Connected to {}: {}", info.model_name, info.friendly_name);
 
-                    self_.borrow_mut().set_name(roku.get_friendly_name());
-                    self_.borrow_mut().set_apps(&roku.app_list);
+                            self_.borrow_mut().set_name(info.friendly_name.as_str());
+                            self_.borrow_mut().set_apps(roku.apps());
 
-                    println!("App List:\n{:#?}", self_.borrow().apps);
+                            println!("App List:\n{:#?}", self_.borrow().apps);
 
-                    self_.borrow_mut().roku = Some(roku);
-                } else {
-                    println!("No devices found!");
-                    self_.borrow_mut().set_name("<Not Connected>");
+                            self_.borrow_mut().roku = Some(roku);
+                            self_.borrow_mut().rt = rt;
+                        }
+                        None => {
+                            println!("No devices found!");
+                            self_.borrow_mut().set_name("<Not Connected>");
+                            // no connection, no runtime to keep alive
+                            self_.borrow_mut().rt = None;
+                        }
+                    }
+
+                    self_.borrow_mut().set_status("Idle");
                 }
-
-                self_.borrow_mut().set_status("Idle");
-            }
-        });
+            });
 
         thread::spawn(move || {
-            // this is a slow blocking call, since we have to wait for some time
-            // so devices have a chance to respond
+            // Phase 1 bridge: this worker owns a tokio runtime for the
+            // Roku handshake and all subsequent keypress/launch commands.
+            // Phase 3 replaces this with an app-wide runtime + proper
+            // Qt async integration.
+            let rt = match tokio::runtime::Builder::new_multi_thread()
+                .enable_all()
+                .build()
+            {
+                Ok(rt) => rt,
+                Err(e) => {
+                    eprintln!("could not start tokio runtime: {e}");
+                    search_done((None, None));
+                    return;
+                }
+            };
+
+            // Blocking SSDP M-SEARCH (waits out the responder window);
+            // the async rewrite lands in Phase 2.
             let found = discovery::find_roku_urls();
 
-            if !found.is_empty() {
-                let roku = Roku::new(found[0].host().unwrap().to_owned());
-                search_done(Some(roku));
-            } else {
-                search_done(None);
-            }
+            let roku = match found.first().and_then(|u| u.host_str()) {
+                Some(host) => match rt.block_on(Roku::new(host)) {
+                    Ok(r) => Some(r),
+                    Err(e) => {
+                        eprintln!("failed to initialize Roku at {host}: {e}");
+                        None
+                    }
+                },
+                None => None,
+            };
+
+            search_done((roku.map(Arc::new), Some(rt)));
         });
     }
 
+    /// Queue an app launch on the shared runtime; failures are logged
+    /// by the detached task rather than panicking the UI thread.
     fn launch_app(&mut self, app_id: usize) {
-        if let Some(roku) = self.roku.as_mut() {
-            roku.launch_app(app_id).expect("err launching app")
+        if let (Some(roku), Some(rt)) = (self.roku.clone(), self.rt.as_ref()) {
+            roku.launch_app_detached(rt.handle(), app_id as u32);
+        }
+    }
+
+    /// Queue a keypress on the shared runtime; failures are logged
+    /// by the detached task rather than panicking the UI thread.
+    fn send_key(&mut self, key: RokuKey) {
+        if let (Some(roku), Some(rt)) = (self.roku.clone(), self.rt.as_ref()) {
+            roku.keypress_detached(rt.handle(), key);
         }
     }
 
@@ -139,77 +185,51 @@ impl RokuRemote {
     }
 
     fn home(&mut self) {
-        if let Some(roku) = self.roku.as_mut() {
-            roku.keypress(RokuKey::Home).expect("err sending keypress");
-        }
+        self.send_key(RokuKey::Home);
     }
 
     fn back(&mut self) {
-        if let Some(roku) = self.roku.as_mut() {
-            roku.keypress(RokuKey::Back).expect("err sending keypress");
-        }
+        self.send_key(RokuKey::Back);
     }
 
     fn select(&mut self) {
-        if let Some(roku) = self.roku.as_mut() {
-            roku.keypress(RokuKey::Select)
-                .expect("err sending keypress");
-        }
+        self.send_key(RokuKey::Select);
     }
 
     fn up(&mut self) {
-        if let Some(roku) = self.roku.as_mut() {
-            roku.keypress(RokuKey::Up).expect("err sending keypress");
-        }
+        self.send_key(RokuKey::Up);
     }
 
     fn down(&mut self) {
-        if let Some(roku) = self.roku.as_mut() {
-            roku.keypress(RokuKey::Down).expect("err sending keypress");
-        }
+        self.send_key(RokuKey::Down);
     }
 
     fn left(&mut self) {
-        if let Some(roku) = self.roku.as_mut() {
-            roku.keypress(RokuKey::Left).expect("err sending keypress");
-        }
+        self.send_key(RokuKey::Left);
     }
 
     fn right(&mut self) {
-        if let Some(roku) = self.roku.as_mut() {
-            roku.keypress(RokuKey::Right).expect("err sending keypress");
-        }
+        self.send_key(RokuKey::Right);
     }
 
     fn play(&mut self) {
-        if let Some(roku) = self.roku.as_mut() {
-            roku.keypress(RokuKey::Play).expect("err sending keypress");
-        }
+        self.send_key(RokuKey::Play);
     }
 
     fn rev(&mut self) {
-        if let Some(roku) = self.roku.as_mut() {
-            roku.keypress(RokuKey::Rev).expect("err sending keypress");
-        }
+        self.send_key(RokuKey::Rev);
     }
 
     fn fwd(&mut self) {
-        if let Some(roku) = self.roku.as_mut() {
-            roku.keypress(RokuKey::Fwd).expect("err sending keypress");
-        }
+        self.send_key(RokuKey::Fwd);
     }
 
     fn instant_replay(&mut self) {
-        if let Some(roku) = self.roku.as_mut() {
-            roku.keypress(RokuKey::InstantReplay)
-                .expect("err sending keypress");
-        }
+        self.send_key(RokuKey::InstantReplay);
     }
 
     fn info(&mut self) {
-        if let Some(roku) = self.roku.as_mut() {
-            roku.keypress(RokuKey::Info).expect("err sending keypress");
-        }
+        self.send_key(RokuKey::Info);
     }
 }
 

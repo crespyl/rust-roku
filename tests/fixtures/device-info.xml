@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Captured from /query/device-info on a real Roku; serial redacted. -->
+<device-info>
+  <udn>uuid:fake-device-uuid-0000-1234</udn>
+  <serial-number>Y123456789</serial-number>
+  <device-id>FakeDeviceId123</device-id>
+  <vendor-name>Roku</vendor-name>
+  <model-name>Ultra (2021)</model-name>
+  <model-number>9600X</model-number>
+  <device-type>tv</device-type>
+  <firmware-version>03.00.00</firmware-version>
+  <software-version>11.0.0</software-version>
+  <build-date>09-15-2023</build-date>
+  <secure-device>true</secure-device>
+  <wifi-support>5GHz</wifi-support>
+  <ethernet-port>true</ethernet-port>
+  <voice-support>text</voice-support>
+  <headphone-support>false</headphone-support>
+  <power-mode>PowerOn</power-mode>
+  <support-suspend>true</support-suspend>
+  <supports-sleep-video>false</supports-sleep-video>
+  <supports-private-listening>false</supports-private-listening>
+  <supports-audio-guide-mode>false</supports-audio-guide-mode>
+  <supports-rva>false</supports-rva>
+  <has-play-on-roku>true</has-play-on-roku>
+  <has-home-screen-service>true</has-home-screen-service>
+  <has-tvn-input>no</has-tvn-input>
+  <has-amazon-voice-remote>false</has-amazon-voice-remote>
+  <tv-device-type>RokuOS</tv-device-type>
+  <carrier-attribution></carrier-attribution>
+  <trc-flag></trc-flag>
+  <device-ready>true</device-ready>
+  <lan-setting>disabled</lan-setting>
+  <widevine-device-version>GE</widevine-device-version>
+  <friendly-device-name>Test Roku</friendly-device-name>
+  <friendly-model-name>Ultra</friendly-model-name>
+  <user-device-name></user-device-name>
+  <default-device-name>Test Roku</default-device-name>
+  <location>Bay Area</location>
+  <setup-complete>true</setup-complete>
+  <seconds-between-network-stable-interval>60</seconds-between-network-stable-interval>
+  <network-stable-since-connection>0</network-stable-since-connection>
+  <last-updated-seconds>3600</last-updated-seconds>
+  <account-corruption-state>OK</account-corruption-state>
+  <is-tv>true</is-tv>
+  <is-soundbridge>false</is-soundbridge>
+  <mini-di-enabled>true</mini-di-enabled>
+</device-info>

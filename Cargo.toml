@@ -18,7 +18,13 @@ path = "src/main.rs"
 
 [dependencies]
 url = "2.5"
-reqwest = { version = "0.12", default-features = false, features = ["blocking"] } # replaced with async 0.12 in Phase 1
+# no TLS: Roku ECP is plain HTTP on :8060. Async API as of Phase 1; the
+# `blocking` bridge used during Phase 0 is gone.
+reqwest = { version = "0.12", default-features = false }
+# "net" is unused until Phase 2's async SSDP discovery, but it keeps the
+# feature list stable across the next two phases.
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "net"] }
+thiserror = "2"
 roxmltree = "0.20"
 qmetaobject = "0.2"
 rand = "0.9"

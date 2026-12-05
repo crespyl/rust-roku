@@ -1,6 +1,7 @@
 //! rust-roku: a Roku remote client library.
 //!
-//! The [`roku`] and [`discovery`] modules are Qt-free and async-ready.
+//! The [`roku`] module is a Qt-free async (tokio) core; [`discovery`] is
+//! still blocking until Phase 2 makes it async.
 //! [`ui`] provides the `RokuRemote` QObject exposed to QML; it lives in the
 //! library (not the binary) so the built cdylib is a usable artifact for
 //! Qt Designer QML-preview workflows.

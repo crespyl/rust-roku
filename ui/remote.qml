@@ -12,7 +12,6 @@ ApplicationWindow {
     id: window
     width: frame.width+frame.padding*2
     height: frame.height+frame.padding*2
-    //color: "#333333"
 
     SystemPalette {
         id: palette

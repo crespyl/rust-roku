@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<apps>
+  <app id="11" type="appl">Roku Channel Store</app>
+  <app id="12" type="appl">Netflix</app>
+  <app id="837" type="appl">YouTube</app>
+  <app id="2217" type="appl">Plex</app>
+  <!-- non-appl entries (imagers etc.) must be skipped -->
+  <app id="0" type="imager">Fake Imager</app>
+  <!-- malformed entries must be skipped, not crash -->
+  <app type="appl">No Id Attribute</app>
+  <app id="not-a-number" type="appl">Bad Id</app>
+</apps>
