@@ -14,6 +14,10 @@ ApplicationWindow {
     height: frame.height+frame.padding*2
     //color: "#333333"
 
+    SystemPalette {
+        id: palette
+    }
+
     RokuRemote {
         id: remote
         name: '<Not Connected>'
@@ -58,6 +62,7 @@ ApplicationWindow {
                 }
 
                 Text {
+                    color: palette.text
                     horizontalAlignment: Text.AlignHCenter
                     text: remote.status === "Idle" ? remote.name : qsTr("Searching...")
                 }
