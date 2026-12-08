@@ -229,6 +229,14 @@ impl QAbstractListModel for RokuRemote {
             } else if role == USER_ROLE + 2 {
                 // colorCode
                 QString::from(color_for_app(self.apps[idx].id)).into()
+            } else if role == USER_ROLE + 3 {
+                // iconUrl: the device-local PNG for this channel, or
+                // empty when not connected (QML renders nothing, and the
+                // color swatch placeholder shows through).
+                match self.roku.as_ref() {
+                    Some(roku) => QString::from(roku.icon_url(self.apps[idx].id)).into(),
+                    None => QVariant::default(),
+                }
             } else {
                 QVariant::default()
             }
@@ -242,6 +250,7 @@ impl QAbstractListModel for RokuRemote {
         map.insert(USER_ROLE, "name".into());
         map.insert(USER_ROLE + 1, "appId".into());
         map.insert(USER_ROLE + 2, "colorCode".into());
+        map.insert(USER_ROLE + 3, "iconUrl".into());
         map
     }
 }

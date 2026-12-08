@@ -84,6 +84,10 @@ impl Roku {
         self.post_path(&format!("launch/{app_id}")).await
     }
 
+    pub fn icon_url(&self, app_id: u32) -> String {
+        icon_url(&self.base, app_id)
+    }
+
     async fn post_path(&self, path: &str) -> Result<()> {
         let url = self.base.join(path).map_err(RokuError::BadUrl)?;
         let host = get_host(&url);
@@ -129,4 +133,34 @@ async fn get_text(http: &reqwest::Client, base: &Url, path: &str) -> Result<Stri
 
 fn get_host(url: &Url) -> String {
     url.host_str().unwrap_or_default().to_string()
+}
+
+/// Build the `/query/icon/<app_id>` URL against a device's base URL.
+/// Split out from [`Roku::icon_url`] so the formatting is testable
+/// without a live device.
+fn icon_url(base: &Url, app_id: u32) -> String {
+    base.join(&format!("query/icon/{app_id}"))
+        .map(|u| u.as_str().to_string())
+        .unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn icon_url_is_well_formed() {
+        let base = Url::parse("http://10.0.0.200:8060/").unwrap();
+        assert_eq!(icon_url(&base, 12), "http://10.0.0.200:8060/query/icon/12");
+        assert_eq!(icon_url(&base, 50539), "http://10.0.0.200:8060/query/icon/50539");
+    }
+
+    #[test]
+    fn icon_url_survives_base_without_trailing_slash() {
+        // Url::parse keeps the trailing slash off; join() replaces the
+        // last path segment, so a trailing slash is essential.
+        let base = Url::parse("http://roku.local:8060").unwrap();
+        assert_eq!(base.path(), "/");
+        assert_eq!(icon_url(&base, 837), "http://roku.local:8060/query/icon/837");
+    }
 }

@@ -23,13 +23,6 @@ ColumnLayout {
         }
 
         model: remote
-        /* model: ListModel { */
-        /*     Component.onCompleted: { */
-        /*         append({"name": "Netflix", "colorCode": "red", "appId": 12}) */
-        /*         append({"name": "YouTube", "colorCode": "purple", "appId": 837}) */
-        /*         append({"name": "Twitch", "colorCode": "red", "appId": 50539}) */
-        /*     } */
-        /* } */
 
         delegate: Item {
             x: 5
@@ -38,9 +31,20 @@ ColumnLayout {
             Row {
                 id: row1
                 Rectangle {
+                    id: tile
                     width: 40
                     height: 40
+
                     color: colorCode
+
+                    Image {
+                        anchors.fill: parent
+                        source: iconUrl
+                        cache: true
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                        mipmap: true
+                    }
                 }
 
                 Button {
