@@ -8,8 +8,6 @@ description = "A simple Roku remote client with SSDP discovery"
 [lib]
 name = "rust_roku"
 path = "src/lib.rs"
-# cdylib: shared object loadable for Qt Designer QML-preview workflows
-# rlib: lets the bin and tests link directly without dlopen
 crate-type = ["cdylib", "rlib"]
 
 [[bin]]
@@ -18,13 +16,15 @@ path = "src/main.rs"
 
 [dependencies]
 url = "2.5"
-# no TLS: Roku ECP is plain HTTP on :8060. Async API as of Phase 1; the
-# `blocking` bridge used during Phase 0 is gone.
+# no TLS: Roku ECP is plain HTTP on :8060
 reqwest = { version = "0.12", default-features = false }
-# "net" is unused until Phase 2's async SSDP discovery, but it keeps the
-# feature list stable across the next two phases.
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "net"] }
 thiserror = "2"
 roxmltree = "0.20"
 qmetaobject = "0.2"
 rand = "0.9"
+
+[dev-dependencies]
+# test-util gives #[tokio::test(start_paused = true)] so the discovery
+# deadline test runs instantly without waiting out a real window.
+tokio = { version = "1", features = ["test-util"] }

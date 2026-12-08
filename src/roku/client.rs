@@ -3,7 +3,7 @@
 //! One `reqwest::Client` is built in [`Roku::new`] and shared by every
 //! request; `keypress`/`launch_app` are real `async fn`s that report
 //! success or failure through [`RokuError`].
- 
+
 use std::sync::Arc;
 use std::time::Duration;
 

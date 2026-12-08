@@ -9,7 +9,8 @@ pub enum RokuKey {
     Rev,
     Fwd,
     Play,
-    #[default] Select,
+    #[default]
+    Select,
     Left,
     Right,
     Down,
@@ -54,8 +55,7 @@ impl std::fmt::Display for RokuKey {
 impl FromStr for RokuKey {
     type Err = ();
 
-    /// Parse an ECP key name. Case-sensitive, matching Roku's own spelling;
-    /// Phase 3's unified QML keypress method relies on this.
+    /// Parse an ECP key name
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         Ok(match s {
             "Home" => RokuKey::Home,

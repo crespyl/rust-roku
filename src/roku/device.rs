@@ -1,5 +1,5 @@
 //! Parsed `/query/device-info` responses as a typed struct.
- 
+
 use crate::roku::error::Result;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

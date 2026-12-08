@@ -3,8 +3,7 @@ use std::sync::Arc;
 use std::thread;
 use tokio::runtime::Runtime;
 
-use crate::discovery;
-use crate::roku::{Roku, RokuApp, RokuKey};
+use crate::roku::{discover, Roku, RokuApp, RokuKey};
 
 /// This struct is our interface with the Qt/QML environment; we use the
 /// qmetaobject macros to connect all the relevant pieces together.
@@ -137,19 +136,24 @@ impl RokuRemote {
                 }
             };
 
-            // Blocking SSDP M-SEARCH (waits out the responder window);
-            // the async rewrite lands in Phase 2.
-            let found = discovery::find_roku_urls();
-
-            let roku = match found.first().and_then(|u| u.host_str()) {
-                Some(host) => match rt.block_on(Roku::new(host)) {
-                    Ok(r) => Some(r),
-                    Err(e) => {
-                        eprintln!("failed to initialize Roku at {host}: {e}");
-                        None
-                    }
+            // Async SSDP discovery (waits out the responder window),
+            // then the ECP handshake with the first device found. The
+            // multi-device picker lands in the rest of Phase 2.
+            let roku = match rt.block_on(discover(crate::roku::discovery::DEFAULT_TIMEOUT)) {
+                Ok(devices) => match devices.first() {
+                    Some(device) => match rt.block_on(Roku::new(&device.host)) {
+                        Ok(r) => Some(r),
+                        Err(e) => {
+                            eprintln!("failed to initialize Roku at {}: {e}", device.host);
+                            None
+                        }
+                    },
+                    None => None,
                 },
-                None => None,
+                Err(e) => {
+                    eprintln!("discovery failed: {e}");
+                    None
+                }
             };
 
             search_done((roku.map(Arc::new), Some(rt)));
