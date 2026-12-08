@@ -63,7 +63,12 @@ ApplicationWindow {
                 Text {
                     color: palette.text
                     horizontalAlignment: Text.AlignHCenter
-                    text: remote.status === "Idle" ? remote.name : qsTr("Searching...")
+                    // "Idle" shows the device name, "Searching" the busy
+                    // hint; anything else is an error message from the
+                    // backend, shown verbatim.
+                    text: remote.status === "Idle" ? remote.name
+                        : remote.status === "Searching" ? qsTr("Searching...")
+                        : remote.status
                 }
             }
 
@@ -113,83 +118,83 @@ ApplicationWindow {
         id: a_right
         text: qsTr("Right")
         shortcut: "Right"
-        onTriggered: remote.right()
+        onTriggered: remote.keypress("Right")
     }
 
     Action {
         id: a_left
         text: qsTr("Left")
         shortcut: "Left"
-        onTriggered: remote.left()
+        onTriggered: remote.keypress("Left")
     }
 
     Action {
         id: a_up
         text: qsTr("Up")
         shortcut: "Up"
-        onTriggered: remote.up()
+        onTriggered: remote.keypress("Up")
     }
 
     Action {
         id: a_down
         text: qsTr("Down")
         shortcut: "Down"
-        onTriggered: remote.down()
+        onTriggered: remote.keypress("Down")
     }
 
     Action {
         id: a_select
         text: qsTr("Ok")
         shortcut: "Return"
-        onTriggered: remote.select()
+        onTriggered: remote.keypress("Select")
     }
 
     Action {
         id: a_back
         text: qsTr("Back")
         shortcut: "Backspace"
-        onTriggered: remote.back()
+        onTriggered: remote.keypress("Back")
     }
 
     Action {
         id: a_home
         text: qsTr("Home")
         shortcut: "Home"
-        onTriggered: remote.home()
+        onTriggered: remote.keypress("Home")
     }
 
     Action {
         id: a_instant_replay
         text: qsTr("Replay")
         shortcut: "\\"
-        onTriggered: remote.instant_replay()
+        onTriggered: remote.keypress("InstantReplay")
     }
 
     Action {
         id: a_info
         text: qsTr("Info")
         shortcut: "i"
-        onTriggered: remote.info()
+        onTriggered: remote.keypress("Info")
     }
 
     Action {
         id: a_rev
         text: qsTr("Rev")
         shortcut: "<"
-        onTriggered: remote.rev()
+        onTriggered: remote.keypress("Rev")
     }
 
     Action {
         id: a_play
         text: qsTr("Play")
         shortcut: "p"
-        onTriggered: remote.play()
+        onTriggered: remote.keypress("Play")
     }
 
     Action {
         id: a_fwd
         text: qsTr("Fwd")
         shortcut: ">"
-        onTriggered: remote.fwd()
+        onTriggered: remote.keypress("Fwd")
     }
 }

@@ -4,7 +4,8 @@
 //! discovery, parsers, and error types.
 //! [`ui`] provides the `RokuRemote` QObject exposed to QML; it lives in the
 //! library (not the binary) so the built cdylib is a usable artifact for
-//! Qt Creator QML-preview workflows.
+//! Qt Creator QML-preview workflows. All Roku work runs on the app-wide
+//! tokio runtime installed via [`ui::bridge::init`].
 
 pub mod roku;
 pub mod ui;

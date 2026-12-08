@@ -34,32 +34,3 @@ others.
 cargo build
 cargo run   # loads ui/remote.qml relative to the working directory
 ```
-
-CI (GitHub Actions) runs `cargo fmt --check`, `clippy -D warnings`,
-`cargo test`, and a full build on every push/PR.
-
-# Crate layout
-- `src/lib.rs` — the library: Qt-free `roku` client and `discovery`
-  (hand-rolled SSDP M-SEARCH; the old `ssdp` crate no longer compiles on
-  modern rustc), plus the `RokuRemote` QML type and its registration.
-  Built as both `rlib` (linked by the binary and tests) and `cdylib`
-  (`librust_roku.so`).
-- `src/main.rs` — thin binary: registers the QML type, starts the engine.
-
-## Qt Designer workflow
-The `cdylib` target exports a C ABI entry point for loading this crate
-as a shared object while editing the QML UI:
-
-```c
-// exported by librust_roku.so
-void rust_roku_init_ui(void);  // registers the RokuRemote QML type
-```
-
-Load the library, call `rust_roku_init_ui()`, and the custom QML types
-are available to a Qt Designer/Qt Creator preview.
-
-# Roadmap
-This codebase is being modernized in phases (async core with tokio +
-reqwest 0.12, async SSDP discovery with a multi-device picker, and a
-qmetaobject 0.2/Qt 6 UI refresh). See [MODERNIZATION.md](MODERNIZATION.md)
-for the full plan, including Phase 0 implementation notes.

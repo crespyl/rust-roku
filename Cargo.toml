@@ -22,7 +22,6 @@ tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "net"]
 thiserror = "2"
 roxmltree = "0.20"
 qmetaobject = "0.2"
-rand = "0.9"
 
 [dev-dependencies]
 # test-util gives #[tokio::test(start_paused = true)] so the discovery

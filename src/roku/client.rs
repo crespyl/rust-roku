@@ -4,7 +4,6 @@
 //! request; `keypress`/`launch_app` are real `async fn`s that report
 //! success or failure through [`RokuError`].
 
-use std::sync::Arc;
 use std::time::Duration;
 
 use url::Url;
@@ -83,26 +82,6 @@ impl Roku {
     /// Launch a specific app and await Roku's acknowledgement.
     pub async fn launch_app(&self, app_id: u32) -> Result<()> {
         self.post_path(&format!("launch/{app_id}")).await
-    }
-
-    /// Fire-and-forget keypress on `handle`; errors are logged, not returned.
-    pub fn keypress_detached(self: &Arc<Self>, handle: &tokio::runtime::Handle, key: RokuKey) {
-        let me = Arc::clone(self);
-        handle.spawn(async move {
-            if let Err(e) = me.keypress(key).await {
-                eprintln!("keypress {key} failed: {e}");
-            }
-        });
-    }
-
-    /// Fire-and-forget app launch on `handle`; errors are logged, not returned.
-    pub fn launch_app_detached(self: &Arc<Self>, handle: &tokio::runtime::Handle, app_id: u32) {
-        let me = Arc::clone(self);
-        handle.spawn(async move {
-            if let Err(e) = me.launch_app(app_id).await {
-                eprintln!("launch {app_id} failed: {e}");
-            }
-        });
     }
 
     async fn post_path(&self, path: &str) -> Result<()> {
