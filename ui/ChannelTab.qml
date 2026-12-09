@@ -7,10 +7,6 @@ ColumnLayout {
 
     ListView {
         id: listView
-        x: 0
-        y: 0
-        width: 110
-        height: 160
         highlightRangeMode: ListView.ApplyRange
         Layout.fillHeight: true
         Layout.fillWidth: true

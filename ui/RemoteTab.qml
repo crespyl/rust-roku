@@ -3,10 +3,6 @@ import QtQuick.Controls 2.12
 import QtQuick.Layouts 1.12
 
 ColumnLayout {
-    // No explicit width/height: SwipeView resizes each page to the
-    // viewport unless the page overrides them. A fixed size here can
-    // be wider than the viewport, leaving a sliver of the previous
-    // page visible on the far side after a tab switch.
     spacing: 2
     transformOrigin: Item.Center
 

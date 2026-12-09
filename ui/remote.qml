@@ -10,8 +10,6 @@ ApplicationWindow {
     visible: true
     title: "Roku Remote"
     id: window
-    width: frame.width+frame.padding*2
-    height: frame.height+frame.padding*2
 
     SystemPalette {
         id: palette
@@ -25,10 +23,6 @@ ApplicationWindow {
 
     Frame {
         id: frame
-        x: padding
-        y: padding
-        width: contentWidth+padding*2
-        height: contentHeight + padding
         anchors.verticalCenter: parent.verticalCenter
         anchors.horizontalCenter: parent.horizontalCenter
         transformOrigin: Item.Center
@@ -74,7 +68,6 @@ ApplicationWindow {
 
             TabBar {
                 id: tabbar
-                width: parent.width
                 currentIndex: swipeView.currentIndex
                 Layout.alignment: Qt.AlignHCenter | Qt.AlignVCenter
                 TabButton {
@@ -87,8 +80,8 @@ ApplicationWindow {
 
             SwipeView {
                 id: swipeView
-                Layout.minimumWidth: 240
-                Layout.minimumHeight: 182
+                Layout.minimumWidth: 245
+                Layout.minimumHeight: 200
                 Layout.bottomMargin: 5
                 bottomPadding: 1
                 Layout.fillHeight: true
