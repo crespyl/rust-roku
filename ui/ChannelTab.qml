@@ -10,12 +10,11 @@ ColumnLayout {
         highlightRangeMode: ListView.ApplyRange
         Layout.fillHeight: true
         Layout.fillWidth: true
-        keyNavigationWraps: true
         spacing: 5
-        Layout.alignment: Qt.AlignHLeft | Qt.AlignVCenter
+        Layout.alignment: Qt.AlignLeft | Qt.AlignVCenter
 
         ScrollBar.vertical: ScrollBar {
-            active: true
+            active: active
         }
 
         model: remote
@@ -54,9 +53,3 @@ ColumnLayout {
         }
     }
 }
-
-/*##^##
-Designer {
-    D{i:0;autoSize:true;height:480;width:640}
-}
-##^##*/
