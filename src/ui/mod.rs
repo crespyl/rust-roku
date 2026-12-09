@@ -12,7 +12,7 @@ use std::sync::Arc;
 
 use qmetaobject::*;
 
-use crate::roku::{discover, Roku, RokuApp, RokuError, RokuKey};
+use crate::roku::{discover, Roku, RokuError, RokuKey};
 
 /// This struct is our interface with the Qt/QML environment; we use the
 /// qmetaobject macros to connect all the relevant pieces together.
@@ -20,8 +20,7 @@ use crate::roku::{discover, Roku, RokuApp, RokuError, RokuKey};
 pub struct RokuRemote {
     base: qt_base_class!(trait QAbstractListModel),
 
-    /// The connected Roku, if any; cheap to clone (`Roku` holds an
-    /// Arc-based `reqwest::Client`).
+    /// The connected Roku, if any
     roku: Option<Arc<Roku>>,
 
     name: qt_property!(QString; NOTIFY name_changed WRITE set_name),
@@ -30,7 +29,6 @@ pub struct RokuRemote {
     status: qt_property!(QString; NOTIFY status_changed WRITE set_status),
     status_changed: qt_signal!(),
 
-    apps: Vec<RokuApp>,
     count: qt_property!(usize; NOTIFY count_changed),
     count_changed: qt_signal!(),
 
@@ -58,15 +56,15 @@ impl RokuRemote {
         self.status_changed();
     }
 
-    /// Property setter for the app/channel list, will trigger the count_changed signal
-    fn set_apps(&mut self, apps: &[RokuApp]) {
-        self.apps.clear();
+    /// Swap in a (dis)connected device and reset the model in one step.
+    /// The channel list lives inside `roku`, so assigning it and
+    /// signalling the reset are necessarily atomic with respect to the
+    /// views.
+    fn set_roku(&mut self, roku: Option<Arc<Roku>>) {
         (self as &mut dyn QAbstractListModel).begin_reset_model();
-        for app in apps {
-            self.apps.push(app.clone());
-        }
+        self.roku = roku;
         (self as &mut dyn QAbstractListModel).end_reset_model();
-        self.count = self.apps.len();
+        self.count = self.roku.as_ref().map_or(0, |r| r.apps().len());
         self.count_changed();
     }
 
@@ -93,8 +91,7 @@ impl RokuRemote {
                     println!("Connected to {}: {}", info.model_name, info.friendly_name);
 
                     self_.set_name(info.friendly_name.as_str());
-                    self_.roku = Some(roku.clone());
-                    self_.set_apps(roku.apps());
+                    self_.set_roku(Some(roku));
                     self_.set_status("Idle");
                 }
                 Err(e) => {
@@ -214,32 +211,29 @@ fn hsl_to_rgb(h: f32, s: f32, l: f32) -> (u8, u8, u8) {
 /// to QML-side variable names
 impl QAbstractListModel for RokuRemote {
     fn row_count(&self) -> i32 {
-        self.apps.len() as i32
+        self.roku.as_ref().map_or(0, |r| r.apps().len() as i32)
     }
 
     fn data(&self, index: QModelIndex, role: i32) -> QVariant {
-        let idx = index.row() as usize;
-        if idx < self.apps.len() {
-            if role == USER_ROLE {
-                // name
-                QString::from(self.apps[idx].name.clone()).into()
-            } else if role == USER_ROLE + 1 {
-                // appId
-                ((self.apps[idx].id) as i32).into()
-            } else if role == USER_ROLE + 2 {
-                // colorCode
-                QString::from(color_for_app(self.apps[idx].id)).into()
-            } else if role == USER_ROLE + 3 {
-                // iconUrl: the device-local PNG for this channel, or
-                // empty when not connected (QML renders nothing, and the
-                // color swatch placeholder shows through).
-                match self.roku.as_ref() {
-                    Some(roku) => QString::from(roku.icon_url(self.apps[idx].id)).into(),
-                    None => QVariant::from(QString::default()).into(),
-                }
-            } else {
-                QVariant::default()
-            }
+        // Not connected (or a stale index): every role reads as empty.
+        let Some(roku) = self.roku.as_ref() else {
+            return QVariant::default();
+        };
+        let Some(app) = roku.apps().get(index.row() as usize) else {
+            return QVariant::default();
+        };
+        if role == USER_ROLE {
+            // name
+            QString::from(app.name.clone()).into()
+        } else if role == USER_ROLE + 1 {
+            // appId
+            (app.id as i32).into()
+        } else if role == USER_ROLE + 2 {
+            // colorCode
+            QString::from(color_for_app(app.id)).into()
+        } else if role == USER_ROLE + 3 {
+            // iconUrl: the device-local PNG for this channel.
+            QString::from(roku.icon_url(app.id)).into()
         } else {
             QVariant::default()
         }
