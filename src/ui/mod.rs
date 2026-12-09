@@ -93,8 +93,8 @@ impl RokuRemote {
                     println!("Connected to {}: {}", info.model_name, info.friendly_name);
 
                     self_.set_name(info.friendly_name.as_str());
+                    self_.roku = Some(roku.clone());
                     self_.set_apps(roku.apps());
-                    self_.roku = Some(roku);
                     self_.set_status("Idle");
                 }
                 Err(e) => {
@@ -235,7 +235,7 @@ impl QAbstractListModel for RokuRemote {
                 // color swatch placeholder shows through).
                 match self.roku.as_ref() {
                     Some(roku) => QString::from(roku.icon_url(self.apps[idx].id)).into(),
-                    None => QVariant::default(),
+                    None => QVariant::from(QString::default()).into(),
                 }
             } else {
                 QVariant::default()
