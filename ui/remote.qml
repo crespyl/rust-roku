@@ -23,6 +23,8 @@ ApplicationWindow {
 
     Frame {
         id: frame
+        width: contentWidth + padding * 2
+        height: contentHeight + padding * 2
         anchors.verticalCenter: parent.verticalCenter
         anchors.horizontalCenter: parent.horizontalCenter
         transformOrigin: Item.Center
@@ -80,8 +82,8 @@ ApplicationWindow {
 
             SwipeView {
                 id: swipeView
-                Layout.minimumWidth: 245
-                Layout.minimumHeight: 200
+                Layout.minimumWidth: parent.width
+                Layout.minimumHeight: 230
                 Layout.bottomMargin: 5
                 bottomPadding: 1
                 Layout.fillHeight: true
